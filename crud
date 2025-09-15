@@ -1,0 +1,176 @@
+🔹 Exemplo: CRUD de Produtos
+
+📂 Estrutura:
+
+Produto.java → classe modelo
+
+ProdutoDAO.java → classe que cuida da persistência (salvar/ler arquivo)
+
+Main.java → menu principal com as operações CRUD
+
+Produto.java
+public class Produto {
+    private int id;
+    private String nome;
+    private double preco;
+
+    public Produto(int id, String nome, double preco) {
+        this.id = id;
+        this.nome = nome;
+        this.preco = preco;
+    }
+
+    public int getId() { return id; }
+    public String getNome() { return nome; }
+    public double getPreco() { return preco; }
+
+    public void setNome(String nome) { this.nome = nome; }
+    public void setPreco(double preco) { this.preco = preco; }
+
+    @Override
+    public String toString() {
+        return id + ";" + nome + ";" + preco;
+    }
+
+    public static Produto fromString(String linha) {
+        String[] partes = linha.split(";");
+        int id = Integer.parseInt(partes[0]);
+        String nome = partes[1];
+        double preco = Double.parseDouble(partes[2]);
+        return new Produto(id, nome, preco);
+    }
+}
+
+ProdutoDAO.java
+import java.io.*;
+import java.util.*;
+
+public class ProdutoDAO {
+    private static final String ARQUIVO = "produtos.txt";
+
+    // CREATE
+    public static void salvar(Produto produto) throws IOException {
+        BufferedWriter bw = new BufferedWriter(new FileWriter(ARQUIVO, true));
+        bw.write(produto.toString());
+        bw.newLine();
+        bw.close();
+    }
+
+    // READ
+    public static List<Produto> listar() throws IOException {
+        List<Produto> produtos = new ArrayList<>();
+        File file = new File(ARQUIVO);
+        if (!file.exists()) return produtos;
+
+        BufferedReader br = new BufferedReader(new FileReader(file));
+        String linha;
+        while ((linha = br.readLine()) != null) {
+            produtos.add(Produto.fromString(linha));
+        }
+        br.close();
+        return produtos;
+    }
+
+    // UPDATE
+    public static void atualizar(int id, String novoNome, double novoPreco) throws IOException {
+        List<Produto> produtos = listar();
+        for (Produto p : produtos) {
+            if (p.getId() == id) {
+                p.setNome(novoNome);
+                p.setPreco(novoPreco);
+                break;
+            }
+        }
+        salvarLista(produtos);
+    }
+
+    // DELETE
+    public static void deletar(int id) throws IOException {
+        List<Produto> produtos = listar();
+        produtos.removeIf(p -> p.getId() == id);
+        salvarLista(produtos);
+    }
+
+    private static void salvarLista(List<Produto> produtos) throws IOException {
+        BufferedWriter bw = new BufferedWriter(new FileWriter(ARQUIVO));
+        for (Produto p : produtos) {
+            bw.write(p.toString());
+            bw.newLine();
+        }
+        bw.close();
+    }
+}
+
+Main.java
+import java.io.IOException;
+import java.util.*;
+
+public class Main {
+    private static Scanner sc = new Scanner(System.in);
+
+    public static void main(String[] args) throws IOException {
+        int opcao;
+        do {
+            System.out.println("\n--- CRUD de Produtos ---");
+            System.out.println("1. Cadastrar Produto");
+            System.out.println("2. Listar Produtos");
+            System.out.println("3. Atualizar Produto");
+            System.out.println("4. Deletar Produto");
+            System.out.println("0. Sair");
+            System.out.print("Escolha: ");
+            opcao = sc.nextInt();
+            sc.nextLine();
+
+            switch (opcao) {
+                case 1 -> cadastrar();
+                case 2 -> listar();
+                case 3 -> atualizar();
+                case 4 -> deletar();
+                case 0 -> System.out.println("Saindo...");
+                default -> System.out.println("Opção inválida!");
+            }
+        } while (opcao != 0);
+    }
+
+    private static void cadastrar() throws IOException {
+        System.out.print("ID: ");
+        int id = sc.nextInt(); sc.nextLine();
+        System.out.print("Nome: ");
+        String nome = sc.nextLine();
+        System.out.print("Preço: ");
+        double preco = sc.nextDouble();
+
+        Produto p = new Produto(id, nome, preco);
+        ProdutoDAO.salvar(p);
+        System.out.println("Produto cadastrado com sucesso!");
+    }
+
+    private static void listar() throws IOException {
+        List<Produto> produtos = ProdutoDAO.listar();
+        if (produtos.isEmpty()) {
+            System.out.println("Nenhum produto cadastrado.");
+        } else {
+            produtos.forEach(p -> System.out.println(p.getId() + " - " + p.getNome() + " - R$ " + p.getPreco()));
+        }
+    }
+
+    private static void atualizar() throws IOException {
+        System.out.print("ID do produto a atualizar: ");
+        int id = sc.nextInt(); sc.nextLine();
+        System.out.print("Novo nome: ");
+        String nome = sc.nextLine();
+        System.out.print("Novo preço: ");
+        double preco = sc.nextDouble();
+
+        ProdutoDAO.atualizar(id, nome, preco);
+        System.out.println("Produto atualizado!");
+    }
+
+    private static void deletar() throws IOException {
+        System.out.print("ID do produto a deletar: ");
+        int id = sc.nextInt();
+
+        ProdutoDAO.deletar(id);
+        System.out.println("Produto removido!");
+    }
+}
